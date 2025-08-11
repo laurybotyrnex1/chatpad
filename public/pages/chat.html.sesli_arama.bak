@@ -1,0 +1,813 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Sohbet - Chatpad</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css"></head><body style="font-family: 'Montserrat', system-ui, sans-serif">
+<div class="container fade-in">
+  <div class="header"><h2>Sohbet</h2><div><a class="btn" href="/friends">Arkadaşlar</a> <a class="btn" href="/groups">Gruplar</a> <a class="btn" href="/settings">Ayarlar</a></div></div>
+  <div class="layout" style="margin-top:16px">
+    <aside class="sidebar card">
+      <h4>Arkadaşlar</h4>
+      <ul id="friendsList" class="list"></ul>
+    </aside>
+    <div class="content card">
+      <div><strong id="chatHeader">Sohbet seçin</strong></div>
+  <!-- TOP CALL BAR: always visible during call -->
+  <div id="topCallBar" style="display:none; align-items:center; justify-content:space-between; padding:10px; background:linear-gradient(90deg,#2b2f33,#232526); border-radius:8px; margin-bottom:12px;">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <div class="call-avatar" id="topLocal" style="display:flex; flex-direction:column; align-items:center;">
+        <img id="topLocalImg" src="/default-avatar.png" alt="You" style="width:96px;height:96px;border-radius:50%;object-fit:cover;"/>
+        <div style="margin-top:6px;color:#fff;font-weight:600" id="topLocalName">You</div>
+      </div>
+      <div style="color:#fff;font-size:18px;font-weight:700">Sesli Arama</div>
+      <div class="call-avatar" id="topRemote" style="display:flex; flex-direction:column; align-items:center;">
+        <img id="topRemoteImg" src="/default-avatar.png" alt="Remote" style="width:96px;height:96px;border-radius:50%;object-fit:cover;"/>
+        <div style="margin-top:6px;color:#fff;font-weight:600" id="topRemoteName">Opponent</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;"> 
+      <button id="btnJoinVoice" class="btn">Join Voice</button>
+      <button id="btnScreenShare" class="btn">Ekran Paylaş</button>
+      <button id="btnMute" class="btn">Mic Off</button>
+      <button id="btnHangup" class="btn" style="background:#ff4757;color:#fff">Aramayı Bitir</button>
+    </div>
+  </div>
+  <div id="remoteScreenContainer" style="display:none; margin-bottom:10px;">
+    <video id="remoteScreen" autoplay playsinline style="width:100%; border-radius:8px; box-shadow:0 8px 30px rgba(0,0,0,0.35)"></video>
+  </div>
+
+  <!-- Call participants UI -->
+  <div id="callParticipants" style="display:none; margin:12px 0; align-items:center; gap:18px;">
+    <style>
+      .call-participants { display:flex; align-items:center; gap:18px; }
+      .call-participant { display:flex; flex-direction:column; align-items:center; width:120px; }
+      .call-participant img { width:96px; height:96px; border-radius:50%; object-fit:cover; border:4px solid rgba(0,0,0,0.06); transition: box-shadow 0.12s ease, transform 0.08s ease; }
+      .call-participant.speaking img { box-shadow: 0 0 0 6px rgba(0,220,120,0.25); transform: scale(1.03); }
+      .call-participant .pname { margin-top:8px; font-weight:600; font-size:14px; }
+      .call-participant .mute-btn { margin-top:6px; padding:6px 8px; border-radius:8px; border:0; background:#202225; color:#fff; cursor:pointer; font-size:13px; }
+      #hangupCall { margin-left:12px; padding:8px 12px; border-radius:10px; background:#ff4757; border:0; color:#fff; cursor:pointer; font-weight:700; }
+    </style>
+    <div class="call-participants" id="callParticipantsInner">
+      <div class="call-participant" id="participant-local">
+        <img id="localAvatar" src="/default-avatar.png" alt="You">
+        <div class="pname" id="localName">You</div>
+        <button class="mute-btn" id="muteLocal">Mic Off</button>
+      </div>
+      <div class="call-participant" id="participant-remote">
+        <img id="remoteAvatar" src="/default-avatar.png" alt="Remote">
+        <div class="pname" id="remoteName">Opponent</div>
+        <button class="mute-btn" id="muteRemote" disabled>Mic Off</button>
+      </div>
+      <div style="display:flex; flex-direction:column; align-items:center; margin-left:8px;">
+        <button id="hangupCall">Aramayı Bitir</button>
+      </div>
+    </div>
+  </div>
+
+      <div id="messages" class="messages"></div>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+        <input id="messageInput" placeholder="Mesaj yaz..." style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)"/>
+        <input id="fileInput" type="file"/>
+        <button id="sendBtn" class="btn">Gönder</button>
+        <button id="callBtn" class="btn">Sesli Ara</button>
+      </div>
+
+      <!-- Incoming call widget (callee) -->
+      <div id="incomingWidget" style="display:none;position:fixed;right:24px;bottom:24px;z-index:1000;width:320px">
+        <div class="card" style="display:flex;align-items:center;gap:12px">
+          <img id="callerAvatar" src="/uploads/default-avatar.png" style="width:56px;height:56px;border-radius:10px;object-fit:cover"/>
+          <div style="flex:1">
+            <div id="incomingText"><strong>Arayan:</strong> <span id="callerName"></span></div>
+            <div style="margin-top:6px;display:flex;gap:8px">
+              <button id="acceptCall" class="btn">Kabul Et</button>
+              <button id="rejectCall" class="btn">Reddet</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+let me = null, current = null, pc = null, localStream = null;
+let activeCallId = null, pendingCallId = null, callOpponent = null;
+const callerAudio = new Audio('/uploads/calling.mp3'); callerAudio.loop = true;
+const calleeAudio = new Audio('/uploads/zil.mp3'); calleeAudio.loop = true;
+let callerBeepCtx = null, calleeBeepCtx = null;
+
+function startBeep(which){
+  try{
+    if(which==='caller'){
+      if(callerAudio.play) callerAudio.play().catch(()=>{ if(!callerBeepCtx){ callerBeepCtx = new (window.AudioContext||window.webkitAudioContext)(); const o = callerBeepCtx.createOscillator(); const g = callerBeepCtx.createGain(); o.type='sine'; o.frequency.value=440; o.connect(g); g.connect(callerBeepCtx.destination); g.gain.value=0.05; o.start(); callerBeepCtx._osc=o; callerBeepCtx._gain=g; } });
+    } else {
+      if(calleeAudio.play) calleeAudio.play().catch(()=>{ if(!calleeBeepCtx){ calleeBeepCtx = new (window.AudioContext||window.webkitAudioContext)(); const o = calleeBeepCtx.createOscillator(); const g = calleeBeepCtx.createGain(); o.type='sine'; o.frequency.value=660; o.connect(g); g.connect(calleeBeepCtx.destination); g.gain.value=0.05; o.start(); calleeBeepCtx._osc=o; calleeBeepCtx._gain=g; } });
+    }
+  }catch(e){ console.warn(e); }
+}
+function stopBeep(which){
+  try{
+    if(which==='caller'){
+      try{ callerAudio.pause(); callerAudio.currentTime = 0; }catch(e){};
+      if(callerBeepCtx && callerBeepCtx._osc){ callerBeepCtx._osc.stop(); callerBeepCtx.close(); callerBeepCtx = null; }
+    } else {
+      try{ calleeAudio.pause(); calleeAudio.currentTime = 0; }catch(e){};
+      if(calleeBeepCtx && calleeBeepCtx._osc){ calleeBeepCtx._osc.stop(); calleeBeepCtx.close(); calleeBeepCtx = null; }
+    }
+  }catch(e){ console.warn(e); }
+}
+
+async function api(u,o){ const r = await fetch(u,o); return r.json(); }
+async function applyUserTheme(me){ try{ var stored = localStorage.getItem('chatpad_user_theme'); if(stored) { if(stored==='light') document.documentElement.classList.add('light'); else document.documentElement.classList.remove('light'); } else if(me && me.settings && me.settings.theme==='light') document.documentElement.classList.add('light'); else document.documentElement.classList.remove('light'); if(me && me.settings && me.settings.textSize==='small') document.body.style.fontSize='13px'; if(me && me.settings && me.settings.textSize==='large') document.body.style.fontSize='18px'; }catch(e){} }
+
+async function check(){ me = await api('/api/me'); if(!me.loggedIn) return location.href='/login'; socket.emit('identify',{ userId: me.id }); applyUserTheme(me); loadFriends(); }
+async function loadFriends(){ const list = await api('/api/friends'); const ul = document.getElementById('friendsList'); ul.innerHTML=''; (list||[]).forEach(f=>{ const li = document.createElement('li'); li.innerText = f.username; li.onclick = ()=> openChat(f); ul.appendChild(li); }); }
+function openChat(f){ current = f; document.getElementById('chatHeader').innerText = 'Sohbet - '+f.username; loadMessages(f.id); }
+async function loadMessages(withId){ const msgs = await api('/api/messages/'+withId); const box = document.getElementById('messages'); box.innerHTML=''; (msgs||[]).forEach(m=>{ const d = document.createElement('div'); d.className = 'message ' + (m.from_id === me.id ? 'msg-me' : 'msg-other'); if(m.type && m.type.startsWith('image')) d.innerHTML = '<img src="'+m.content+'" style="max-width:240px;border-radius:8px"/>'; else if(m.type && m.type !== 'text') d.innerHTML = '<a href="'+m.content+'" target="_blank">Dosya: '+m.content.split('/').pop()+'</a>'; else d.innerText = (m.from_id===me.id?'Sen: ':'') + m.content; box.appendChild(d); }); box.scrollTop = box.scrollHeight; }
+
+document.getElementById('sendBtn').onclick = async ()=>{
+  if(!current) return alert('Önce bir sohbet seçin');
+  const text = document.getElementById('messageInput').value.trim();
+  const file = document.getElementById('fileInput').files[0];
+  if(file){
+    const fd = new FormData(); fd.append('file', file); fd.append('toId', current.id);
+    const r = await fetch('/api/upload', { method:'POST', body: fd }); if(r.ok){ document.getElementById('fileInput').value=''; loadMessages(current.id); } return;
+  }
+  if(!text) return;
+  socket.emit('send-message', { fromId: me.id, toId: current.id, text });
+  document.getElementById('messageInput').value=''; loadMessages(current.id);
+};
+
+socket.on('message', (m)=>{ if(current && m.fromId === current.id) loadMessages(current.id); else { /* simple notification */ console.log('Yeni mesaj', m); } });
+
+// CALL flow using call-request, incoming-call, call-accepted, call-rejected and signaling via 'signal'
+document.getElementById('callBtn').onclick = async ()=>{
+  if(!current) return alert('Önce sohbet seçin');
+  // send call request to server which will forward to callee
+  pendingCallId = null;
+  socket.emit('call-request', { to: current.id, from: me.id });
+  socket.on('call-request-sent', (d)=>{ pendingCallId = d.callId; startBeep('caller'); });
+  socket.on('call-failed', (d)=>{ alert('Arama başarısız: ' + (d.reason||'unknown')); });
+};
+
+// incoming call UI handling
+socket.on('incoming-call', (d)=>{ try{ window.__showTopCallBar(true, d.from, null); }catch(e){} 
+  // show widget, play callee sound
+  pendingCallId = d.callId; callOpponent = d.from;
+  // fetch caller info for display
+  fetch('/api/me').then(()=>{});
+  fetch('/api/profile/' + d.from).then(()=>{}).catch(()=>{});
+  document.getElementById('callerName').innerText = d.from;
+  document.getElementById('incomingWidget').style.display = 'block';
+  startBeep('callee');
+});
+
+document.getElementById('acceptCall').onclick = async ()=>{
+  if(!pendingCallId || !callOpponent) return;
+  // inform server that callee accepted the call (notify caller)
+  socket.emit('call-accept', { callId: pendingCallId, to: callOpponent, from: me.id });
+  // stop ringing and hide incoming widget
+  document.getElementById('incomingWidget').style.display = 'none';
+  stopBeep('callee');
+};
+
+// when caller gets accepted, start WebRTC offer creation
+socket.on('call-accepted', async (d)=>{ try{ window.__showTopCallBar(true, d.from, null); }catch(e){}
+  // stop caller ringing
+  stopBeep('caller');
+  // start WebRTC as caller
+  try{
+    pc = new RTCPeerConnection();
+    localStream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    try{ if(window.__attachLocalAnalyser) window.__attachLocalAnalyser(localStream); }catch(e){}
+    localStream.getTracks().forEach(t=> pc.addTrack(t, localStream));
+    pc.ontrack = ev => { let aud = document.getElementById('remoteAudio'); if(!aud){ aud = document.createElement('audio'); aud.id='remoteAudio'; aud.autoplay=true; document.body.appendChild(aud);} aud.srcObject = ev.streams[0]; try{ if(window.__attachRemoteAnalyser) window.__attachRemoteAnalyser(ev.streams[0]); }catch(e){} try{ if(window.__attachRemoteScreen) window.__attachRemoteScreen(ev.streams[0]); }catch(e){} };
+    pc.onicecandidate = e => { if(e.candidate) socket.emit('signal', { to: d.from, from: me.id, signal: { candidate: e.candidate } }); };
+    const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+    socket.emit('signal', { to: d.from, from: me.id, signal: { sdp: offer } });
+  }catch(e){ console.error(e); }
+});
+
+// when callee receives offer via 'signal' handler, old code will create answer - that behavior remains
+socket.on('call-rejected', (d)=>{ stopBeep('caller'); alert('Arama reddedildi'); });
+
+// existing signaling handler
+socket.on('signal', async (s)=>{
+  if(!current || s.from !== current.id) { /* allow signaling even if not focused on chat */ }
+  if(s.signal.sdp){
+    if(s.signal.sdp.type === 'offer'){
+      // callee: set up pc and answer
+      pc = new RTCPeerConnection();
+      localStream = await navigator.mediaDevices.getUserMedia({ audio:true });
+      try{ if(window.__attachLocalAnalyser) window.__attachLocalAnalyser(localStream); }catch(e){}
+      localStream.getTracks().forEach(t=> pc.addTrack(t, localStream));
+      pc.ontrack = (ev)=>{ let aud = document.getElementById('remoteAudio'); if(!aud){ aud = document.createElement('audio'); aud.id='remoteAudio'; aud.autoplay=true; document.body.appendChild(aud); } aud.srcObject = ev.streams[0]; };
+      pc.onicecandidate = (e)=>{ if(e.candidate) socket.emit('signal', { to: s.from, from: me.id, signal: { candidate: e.candidate } }); };
+      await pc.setRemoteDescription(new RTCSessionDescription(s.signal.sdp));
+      const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
+      socket.emit('signal', { to: s.from, from: me.id, signal: { sdp: pc.localDescription } });
+    } else if(s.signal.sdp.type === 'answer'){
+      await pc.setRemoteDescription(new RTCSessionDescription(s.signal.sdp));
+    }
+  } else if(s.signal.candidate){
+    try{ await pc.addIceCandidate(s.signal.candidate); } catch(e){ console.warn(e); }
+  }
+});
+
+check();
+
+socket.on('call-ended', (d)=>{ try{ window.__showTopCallBar(false); }catch(e){} 
+  // remote ended the call
+  try{
+    stopBeep('caller'); stopBeep('callee');
+    if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream = null; }
+    if(pc){ try{ pc.close(); }catch(e){} pc = null; }
+    const aud = document.getElementById('remoteAudio'); if(aud){ aud.pause(); aud.remove(); }
+    alert('Arama sonlandırıldı');
+  }catch(e){ console.warn(e); }
+});
+
+</script>
+
+<!-- Injected by patch: add patch.js and patch.css -->
+<link rel="stylesheet" href="patch_files/patch.css">
+<script src="patch_files/patch.js">
+
+/* PARTICIPANT UI SCRIPTS */
+(function(){
+  const localAvatar = document.getElementById('localAvatar');
+  const remoteAvatar = document.getElementById('remoteAvatar');
+  const localNameEl = document.getElementById('localName');
+  const remoteNameEl = document.getElementById('remoteName');
+  const callParticipants = document.getElementById('callParticipants');
+  const muteLocalBtn = document.getElementById('muteLocal');
+  const muteRemoteBtn = document.getElementById('muteRemote');
+  const hangupBtn = document.getElementById('hangupCall');
+  let localAnalyser = null, remoteAnalyser = null, audioCtx = null;
+  let localSpeaking = false, remoteSpeaking = false;
+  const SPEAK_THRESHOLD = 0.02; // adjust sensitivity
+
+  function showCallParticipants(show){
+    callParticipants.style.display = show ? 'block' : 'none';
+  }
+
+  function createAnalyserForStream(stream){
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioCtx.createMediaStreamSource(stream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      return analyser;
+    }catch(e){ console.warn('Analyser create failed', e); return null; }
+  }
+
+  function pollAnalyser(analyser, cb){
+    if(!analyser) return;
+    const data = new Uint8Array(analyser.fftSize);
+    analyser.getByteTimeDomainData(data);
+    // compute RMS normalized
+    let sum=0;
+    for(let i=0;i<data.length;i++){
+      const v = (data[i]-128)/128;
+      sum += v*v;
+    }
+    const rms = Math.sqrt(sum/data.length);
+    cb(rms);
+    requestAnimationFrame(()=>pollAnalyser(analyser, cb));
+  }
+
+  // Called when localStream changes (after getUserMedia)
+  window.__attachLocalAnalyser = function(s){
+    try{
+      if(!s) return;
+      localAnalyser = createAnalyserForStream(s);
+      if(localAnalyser){
+        pollAnalyser(localAnalyser, (level)=>{
+          const speaking = level > SPEAK_THRESHOLD;
+          if(speaking !== localSpeaking){
+            localSpeaking = speaking;
+            document.getElementById('participant-local').classList.toggle('speaking', speaking);
+            // notify remote for UI if desired (optional)
+            if(socket && callOpponent) socket.emit('voice-activity', { to: callOpponent, activity: speaking, from: me.id });
+          }
+        });
+      }
+    }catch(e){ console.warn(e); }
+  };
+
+  // Called when remote track received
+  window.__attachRemoteAnalyser = function(s){
+    try{
+      if(!s) return;
+      remoteAnalyser = createAnalyserForStream(s);
+      if(remoteAnalyser){
+        pollAnalyser(remoteAnalyser, (level)=>{
+          const speaking = level > SPEAK_THRESHOLD;
+          if(speaking !== remoteSpeaking){
+            remoteSpeaking = speaking;
+            document.getElementById('participant-remote').classList.toggle('speaking', speaking);
+          }
+        });
+      }
+    }catch(e){ console.warn(e); }
+  };
+
+  // Mute/unmute local mic
+  muteLocalBtn.addEventListener('click', ()=>{
+    if(!localStream) return;
+    const tracks = localStream.getAudioTracks();
+    if(!tracks || !tracks.length) return;
+    const enabled = tracks[0].enabled;
+    tracks.forEach(t=> t.enabled = !enabled);
+    muteLocalBtn.innerText = enabled ? 'Mic On' : 'Mic Off';
+    // notify peer
+    if(socket && callOpponent) socket.emit('mute', { to: callOpponent, from: me.id, muted: !enabled });
+  });
+
+  // Remote mute button is only an indicator; clicking it does nothing (disabled)
+  // Hangup
+  hangupBtn.addEventListener('click', ()=>{
+    if(!pendingCallId || !callOpponent) return;
+    socket.emit('call-end', { callId: pendingCallId, to: callOpponent, from: me.id });
+    // cleanup local resources
+    try{ if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream = null; } }catch(e){}
+    try{ if(pc){ pc.close(); pc = null; } }catch(e){}
+    showCallParticipants(false);
+    alert('Arama sonlandırıldı');
+  });
+
+  // react to peer mute events via socket
+  socket.on('peer-muted', (d)=>{
+    try{
+      if(d && d.userId && d.userId !== me.id){
+        // remote muted/unmuted
+        const btn = document.getElementById('muteRemote');
+        if(btn){
+          btn.innerText = d.muted ? 'Mic Muted' : 'Mic On';
+        }
+      }
+    }catch(e){}
+  });
+
+  // react to incoming call to populate remote avatar/name and show UI
+  const originalIncoming = socket.listeners && socket.listeners('incoming-call');
+  socket.on('incoming-call', (d)=>{ try{ window.__showTopCallBar(true, d.from, null); }catch(e){} 
+    if(d && d.from){
+      remoteNameEl.innerText = d.from;
+      remoteAvatar.src = '/default-avatar.png';
+      showCallParticipants(true);
+    }
+  });
+
+  // also when call is accepted/started, show participants area and assign avatars if possible
+  socket.on('call-accepted', (d)=>{
+    showCallParticipants(true);
+    // try to fetch profile
+    if(d && d.from){
+      remoteNameEl.innerText = d.from;
+      fetch('/api/profile/' + d.from).then(r=>r.json()).then(j=>{ if(j && j.avatar) remoteAvatar.src = j.avatar; }).catch(()=>{});
+      // set local avatar if available
+      try{ if(me && me.avatar) localAvatar.src = me.avatar; }catch(e){}
+    }
+  });
+
+  // attach hooks to existing pc stream handlers (override/patch)
+  const orig_ontrack = window.__orig_pc_ontrack;
+  // If remote audio element is created elsewhere, we'll hook __attachRemoteAnalyser when it's set
+  // Provide helper for other code to call when remote stream is available (we already call __attachRemoteAnalyser in pc.ontrack elsewhere)
+  // Expose show function
+  window.__showCallParticipants = showCallParticipants;
+})();
+
+
+
+/* TOP BAR controls: mute, hangup, screen share */
+(function(){
+  const btnMute = document.getElementById('btnMute');
+  const btnHangup = document.getElementById('btnHangup');
+  const btnScreen = document.getElementById('btnScreenShare');
+  const topLocalImg = document.getElementById('topLocalImg');
+  const topRemoteImg = document.getElementById('topRemoteImg');
+  const topLocalName = document.getElementById('topLocalName');
+  const topRemoteName = document.getElementById('topRemoteName');
+  const topBar = document.getElementById('topCallBar');
+  const remoteScreenContainer = document.getElementById('remoteScreenContainer');
+  const remoteScreen = document.getElementById('remoteScreen');
+  let sharingStream = null;
+  let screenSender = null;
+
+  function showTopBar(show, remoteName, remoteAvatar){
+    if(show){
+      topBar.style.display = 'flex';
+      if(remoteName) topRemoteName.innerText = remoteName;
+      if(remoteAvatar) topRemoteImg.src = remoteAvatar;
+      try{ if(me && me.avatar) topLocalImg.src = me.avatar; }catch(e){}
+    } else {
+      topBar.style.display = 'none';
+      remoteScreenContainer.style.display = 'none';
+      remoteScreen.srcObject = null;
+      if(sharingStream){ try{ sharingStream.getTracks().forEach(t=>t.stop()); }catch(e){} sharingStream=null; }
+      if(screenSender){ screenSender=null; }
+    }
+  }
+
+  // Expose show function for other code
+  window.__showTopCallBar = showTopBar;
+
+  // Mute local mic (single button)
+  btnMute.addEventListener('click', ()=>{
+    if(!localStream) return;
+    const audioTracks = localStream.getAudioTracks();
+    if(!audioTracks.length) return;
+    const currentlyEnabled = audioTracks[0].enabled;
+    audioTracks.forEach(t=> t.enabled = !currentlyEnabled);
+    btnMute.innerText = currentlyEnabled ? 'Mic On' : 'Mic Off';
+    // notify peer
+    if(socket && callOpponent) socket.emit('mute', { to: callOpponent, from: me.id, muted: !currentlyEnabled });
+  });
+
+  // Hangup
+  btnHangup.addEventListener('click', ()=>{
+    if(!pendingCallId || !callOpponent) {
+      // still close UI
+      showTopBar(false);
+      return;
+    }
+    socket.emit('call-end', { callId: pendingCallId, to: callOpponent, from: me.id });
+    try{ if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream=null; } }catch(e){}
+    try{ if(pc){ pc.close(); pc=null; } }catch(e){}
+    showTopBar(false);
+    alert('Arama sonlandırıldı');
+  });
+
+  // Screen share
+  btnScreen.addEventListener('click', async ()=>{
+    try{
+      if(!sharingStream){
+        sharingStream = await navigator.mediaDevices.getDisplayMedia({ video:true });
+        // add or replace video sender on pc
+        if(pc){
+          const videoTrack = sharingStream.getVideoTracks()[0];
+          // try to find existing video sender to replace
+          const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+          if(sender){
+            await sender.replaceTrack(videoTrack);
+            screenSender = sender;
+          } else {
+            screenSender = pc.addTrack(videoTrack, sharingStream);
+          }
+        }
+        btnScreen.innerText = 'Paylaşımı Durdur';
+        // notify peer optionally
+        if(socket && callOpponent) socket.emit('screen-share-start', { to: callOpponent, from: me.id });
+        // when screen sharing stops locally, restore or notify
+        videoTrack.onended = ()=>{ 
+          if(screenSender && pc && screenSender.track){
+            // try to remove sender or stop it
+            try{ pc.removeTrack(screenSender); }catch(e){} 
+            screenSender = null;
+          }
+          sharingStream = null;
+          btnScreen.innerText = 'Ekran Paylaş';
+          if(socket && callOpponent) socket.emit('screen-share-stop', { to: callOpponent, from: me.id });
+        };
+      } else {
+        // stop sharing
+        try{ sharingStream.getTracks().forEach(t=>t.stop()); }catch(e){} sharingStream=null;
+        btnScreen.innerText = 'Ekran Paylaş';
+        if(socket && callOpponent) socket.emit('screen-share-stop', { to: callOpponent, from: me.id });
+      }
+    }catch(e){
+      console.warn('Ekran paylaşımı başlatılamadı', e);
+    }
+  });
+
+  // Listen to peer events to show remote screen/video
+  socket.on('screen-share-start', (d)=>{
+    if(d && d.from === callOpponent){
+      remoteScreenContainer.style.display = 'block';
+      // remote's screen will arrive via pc.ontrack and be attached to remoteScreen element
+    }
+  });
+  socket.on('screen-share-stop', (d)=>{
+    if(d && d.from === callOpponent){
+      remoteScreenContainer.style.display = 'none';
+      try{ remoteScreen.srcObject = null; }catch(e){}
+    }
+  });
+
+  // When remote track is added, if it contains video and looks like a screen, attach to remoteScreen
+  const original_ontrack = window.__orig_pc_ontrack; // placeholder if present
+  // We already set pc.ontrack earlier to attach audio; ensure that remote video is attached as well
+  // This helper will be called from the existing pc.ontrack handler.
+  window.__attachRemoteScreen = function(stream){
+    try{
+      // if stream has video and looks like screen, attach to video element
+      if(stream && stream.getVideoTracks && stream.getVideoTracks().length){
+        remoteScreen.srcObject = stream;
+        remoteScreenContainer.style.display = 'block';
+      }
+    }catch(e){ console.warn(e); }
+  };
+
+  // showTopBar will be called when call starts/accepted
+})(); 
+
+
+
+/* VOICE ROOM CLIENT SCRIPT */
+(function(){
+  // Voice room mesh implementation (small groups)
+  const btnJoin = document.getElementById('btnJoinVoice');
+  const btnMute = document.getElementById('btnMute');
+  const btnHangup = document.getElementById('btnHangup');
+  const btnScreen = document.getElementById('btnScreenShare');
+  const topBar = document.getElementById('topCallBar');
+  let voiceRoom = null;
+  let pcs = {}; // peerId -> RTCPeerConnection
+  let localStreamForVoice = null;
+  let screenStream = null;
+  let joined = false;
+
+  // helper to create pc for a peer
+  async function createPC(peerId, isOfferer){
+    if(pcs[peerId]) return pcs[peerId];
+    const pc = new RTCPeerConnection();
+    pcs[peerId] = pc;
+    pc.onicecandidate = e => { if(e.candidate) socket.emit('voice-signal', { to: peerId, from: me.id, signal: { candidate: e.candidate } }); };
+    pc.ontrack = ev => {
+      // attach audio
+      let aud = document.querySelector('audio[data-peer=\"'+peerId+'\"]');
+      if(!aud){ aud = document.createElement('audio'); aud.dataset.peer = peerId; aud.autoplay = true; document.body.appendChild(aud); }
+      aud.srcObject = ev.streams[0];
+      // also attach to remoteScreen if video track exists
+      try{ if(window.__attachRemoteScreen) window.__attachRemoteScreen(ev.streams[0]); }catch(e){}
+      // attach analyser for speaking indicator
+      try{ if(window.__attachRemoteAnalyser) window.__attachRemoteAnalyser(ev.streams[0]); }catch(e){}
+    };
+    // add local audio tracks
+    if(localStreamForVoice){
+      localStreamForVoice.getTracks().forEach(t=> pc.addTrack(t, localStreamForVoice));
+    }
+    // add screen track if sharing
+    if(screenStream){
+      screenStream.getTracks().forEach(t=> pc.addTrack(t, screenStream));
+    }
+    if(isOfferer){
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      socket.emit('voice-signal', { to: peerId, from: me.id, signal: { sdp: pc.localDescription } });
+    }
+    return pc;
+  }
+
+  // handle incoming voice-signal
+  socket.on('voice-signal', async (d)=>{
+    const from = d.from;
+    const sig = d.signal;
+    if(!pcs[from]){
+      // create pc as callee (answerer)
+      await createPC(from, false);
+    }
+    const pc = pcs[from];
+    if(sig.sdp){
+      if(sig.sdp.type === 'offer'){
+        await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+        // ensure we have local stream
+        if(!localStreamForVoice){
+          try{ localStreamForVoice = await navigator.mediaDevices.getUserMedia({ audio:true }); 
+               if(window.__attachLocalAnalyser) window.__attachLocalAnalyser(localStreamForVoice);
+          }catch(e){ console.warn('getUserMedia failed', e); }
+          // add tracks to all existing pcs
+          Object.values(pcs).forEach(p => { try{ localStreamForVoice.getTracks().forEach(t=> p.addTrack(t, localStreamForVoice)); }catch(e){} });
+        }
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        socket.emit('voice-signal', { to: from, from: me.id, signal: { sdp: pc.localDescription } });
+      } else if(sig.sdp.type === 'answer'){
+        await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+      }
+    } else if(sig.candidate){
+      try{ await pc.addIceCandidate(sig.candidate); }catch(e){ console.warn(e); }
+    }
+  });
+
+  // when joining a voice room, server will send 'voice-existing' with participant list
+  socket.on('voice-existing', async (d)=>{
+    if(!d) return;
+    const parts = d.participants || [];
+    // create pc as offerer for each existing participant
+    for(const p of parts){
+      if(p === me.id) continue;
+      await createPC(p, true);
+    }
+    joined = true;
+    voiceRoom = d.room;
+    window.__showTopCallBar(true, null, null);
+  });
+
+  // when someone new joins, create pc as callee? We'll create an offerer to them (offer from existing to new or new to existing?)
+  socket.on('voice-participant-joined', async (d)=>{
+    if(!joined) return;
+    const newId = d.userId;
+    if(newId === me.id) return;
+    // existing participants should initiate offer to the new joiner
+    await createPC(newId, true);
+  });
+
+  socket.on('voice-participant-left', (d)=>{
+    if(!d) return;
+    const uid = d.userId;
+    if(pcs[uid]){
+      try{ pcs[uid].close(); }catch(e){};
+      delete pcs[uid];
+    }
+    // remove remote audio element
+    const aud = document.querySelector('audio[data-peer=\"'+uid+'\"]');
+    if(aud) aud.remove();
+  });
+
+  // Join voice button
+  btnJoin.addEventListener('click', async ()=>{
+    if(joined){
+      // leave
+      socket.emit('voice-leave', { room: 'lobby', userId: me.id });
+      Object.values(pcs).forEach(p=>{ try{ p.close(); }catch(e){} });
+      pcs = {};
+      if(localStreamForVoice){ localStreamForVoice.getTracks().forEach(t=>t.stop()); localStreamForVoice=null; }
+      if(screenStream){ screenStream.getTracks().forEach(t=>t.stop()); screenStream=null; }
+      joined = false;
+      voiceRoom = null;
+      window.__showTopCallBar(false);
+      return;
+    }
+    // start local audio
+    try{
+      localStreamForVoice = await navigator.mediaDevices.getUserMedia({ audio:true });
+      if(window.__attachLocalAnalyser) window.__attachLocalAnalyser(localStreamForVoice);
+    }catch(e){ alert('Mikrofon alınamıyor: ' + e.message); return; }
+    // tell server we join 'lobby' room (for simplicity)
+    socket.emit('voice-join', { room: 'lobby', userId: me.id });
+    btnJoin.innerText = 'Leave Voice';
+  });
+
+  // Mute button for voice (local)
+  btnMute.addEventListener('click', ()=>{
+    if(!localStreamForVoice) return;
+    const tracks = localStreamForVoice.getAudioTracks();
+    if(!tracks.length) return;
+    const enabled = tracks[0].enabled;
+    tracks.forEach(t=> t.enabled = !enabled);
+    btnMute.innerText = enabled ? 'Mic On' : 'Mic Off';
+    // notify room peers of mute status: send to all known peers
+    Object.keys(pcs).forEach(pid => socket.emit('voice-mute', { to: pid, from: me.id, muted: !enabled }));
+  });
+
+  // Screen share: use existing btnScreen handler but integrate with pcs
+  btnScreen.addEventListener('click', async ()=>{
+    if(screenStream){
+      try{ screenStream.getTracks().forEach(t=>t.stop()); }catch(e){}
+      screenStream = null;
+      btnScreen.innerText = 'Ekran Paylaş';
+      // remove track from pcs by replacing with nothing (browsers may require replaceTrack with null or removeTrack)
+      Object.values(pcs).forEach(pc => { 
+        try{
+          pc.getSenders().forEach(s => { if(s.track && s.track.kind === 'video'){ pc.removeTrack(s); } });
+        }catch(e){} 
+      });
+      Object.keys(pcs).forEach(pid => socket.emit('voice-screen-stop', { to: pid, from: me.id }));
+      return;
+    }
+    try{
+      screenStream = await navigator.mediaDevices.getDisplayMedia({ video:true });
+      btnScreen.innerText = 'Paylaşımı Durdur';
+      // add track to each pc
+      Object.values(pcs).forEach(pc => {
+        try{ screenStream.getTracks().forEach(t=> pc.addTrack(t, screenStream)); }catch(e){}
+      });
+      Object.keys(pcs).forEach(pid => socket.emit('voice-screen-start', { to: pid, from: me.id }));
+      // when stops locally
+      screenStream.getTracks()[0].onended = ()=>{ 
+        btnScreen.innerText = 'Ekran Paylaş';
+        Object.keys(pcs).forEach(pid => socket.emit('voice-screen-stop', { to: pid, from: me.id }));
+        screenStream = null;
+      };
+    }catch(e){ console.warn('screen share failed', e); }
+  });
+
+  // cleanup on call-end or page unload
+  window.addEventListener('beforeunload', ()=>{
+    if(joined) socket.emit('voice-leave', { room: 'lobby', userId: me.id });
+  });
+
+  // handle peer mute events to update UI (we already show peer muted via existing handlers)
+  socket.on('voice-mute', (d)=>{ /* optional UI update */ console.log('peer mute', d); });
+
+})(); 
+
+
+
+// CALL BUTTON TOGGLE: open/close call UI and join/leave voice
+(function(){
+  // state
+  if(!window.__callState) window.__callState = { inCall:false, callId:null, callOpponent:null };
+
+  function updateCallBtnLabel(btn){
+    if(!btn) return;
+    btn.innerText = window.__callState.inCall ? 'Aramayı Bitir' : 'Ara';
+    btn.classList.toggle('in-call', window.__callState.inCall);
+  }
+
+  // find call button by id or class or data attribute
+  var callBtn = document.getElementById('callBtn') || document.querySelector('button.call-button') || document.querySelector('button[data-call]') || Array.from(document.querySelectorAll('button')).find(b=>/ara|call/i.test(b.innerText));
+  if(!callBtn){
+    console.warn('Call toggle: call button not found');
+    return;
+  }
+
+  // Ensure top bar show/hide helpers exist
+  if(typeof window.__showTopCallBar !== 'function'){
+    window.__showTopCallBar = function(show, remoteName, remoteAvatar){
+      var tb = document.getElementById('topCallBar');
+      if(!tb) return;
+      tb.style.display = show ? 'flex' : 'none';
+      if(show){
+        if(remoteName) document.getElementById('topRemoteName').innerText = remoteName;
+        if(remoteAvatar) document.getElementById('topRemoteImg').src = remoteAvatar;
+      }
+    };
+  }
+
+  // toggle behavior
+  callBtn.addEventListener('click', async function(e){
+    e.preventDefault();
+    // if currently in a call, leave
+    if(window.__callState.inCall){
+      // emit call-end or voice-leave depending on flow
+      try{
+        if(window.voiceRoom && window.voiceRoom !== null){
+          socket.emit('voice-leave', { room: window.voiceRoom, userId: me.id });
+        } else if(window.pendingCallId){
+          socket.emit('call-end', { callId: window.pendingCallId, to: window.callOpponent, from: me.id });
+        } else {
+          socket.emit('call-end', { callId: window.__callState.callId, to: window.__callState.callOpponent, from: me.id });
+        }
+      }catch(e){ console.warn(e); }
+      // cleanup local resources
+      try{ if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream=null; } }catch(e){}
+      try{ if(pc){ pc.close(); pc=null; } }catch(e){}
+      // hide UI
+      try{ window.__showTopCallBar(false); }catch(e){};
+      window.__callState.inCall = false;
+      window.__callState.callId = null;
+      window.__callState.callOpponent = null;
+      updateCallBtnLabel(callBtn);
+      // Also if join voice button text should revert
+      try{ var joinBtn = document.getElementById('btnJoinVoice'); if(joinBtn){ joinBtn.innerText = 'Join Voice'; } }catch(e){}
+      return;
+    }
+
+    // not in call: start call flow (either initiate direct call-request or join voice room)
+    // Prefer voice room join if available (for Discord-like), else use call-request for 1:1
+    try{
+      if(document.getElementById('btnJoinVoice')){
+        // simulate clicking join voice to reuse existing logic
+        var jb = document.getElementById('btnJoinVoice');
+        if(jb && jb.innerText !== 'Leave Voice') jb.click();
+        // set state
+        window.__callState.inCall = true;
+        window.__callState.callId = null;
+        window.__callState.callOpponent = null;
+        // show UI top bar
+        try{ window.__showTopCallBar(true); }catch(e){}
+        updateCallBtnLabel(callBtn);
+      } else if(current && me && current.id){
+        // send call-request to current chat user
+        window.callOpponent = current.id;
+        socket.emit('call-request', { to: current.id, from: me.id });
+        // when call-request-sent or call-accepted events occur, handlers will update pendingCallId and show UI
+        // set temporary state to show UI
+        window.__callState.inCall = true;
+        window.__callState.callOpponent = current.id;
+        try{ window.__showTopCallBar(true, current.displayName || current.username || current.id); }catch(e){}
+        updateCallBtnLabel(callBtn);
+      } else {
+        alert('Önce bir sohbet seçin veya Join Voice kullanın.');
+      }
+    }catch(ex){ console.warn('call start error', ex); alert('Arama başlatılamadı: ' + ex.message); }
+  });
+
+  // update label initially
+  updateCallBtnLabel(callBtn);
+
+  // ensure that when incoming/accepted calls happen, UI is shown and button updated
+  socket.on('incoming-call', (d)=>{ try{ window.__showTopCallBar(true, d.from); window.__callState.inCall = true; window.__callState.callOpponent = d.from; updateCallBtnLabel(callBtn); }catch(e){} });
+  socket.on('call-accepted', (d)=>{ try{ window.__showTopCallBar(true, d.from); window.__callState.inCall = true; window.__callState.callId = d.callId || window.__callState.callId; updateCallBtnLabel(callBtn); }catch(e){} });
+  socket.on('call-rejected', (d)=>{ try{ window.__showTopCallBar(false); window.__callState.inCall = false; updateCallBtnLabel(callBtn); }catch(e){} });
+  socket.on('call-ended', (d)=>{ try{ window.__showTopCallBar(false); window.__callState.inCall = false; updateCallBtnLabel(callBtn); }catch(e){} });
+
+})(); // end call toggle IIFE
+
+</script>
+</body></html>

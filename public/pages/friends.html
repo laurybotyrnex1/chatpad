@@ -1,0 +1,42 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Arkadaşlar - Chatpad</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css"> <script> (function(){ try{ var s = localStorage.getItem('chatpad_user_theme'); if(s==='light') document.documentElement.classList.add('light'); else document.documentElement.classList.remove('light'); }catch(e){} })(); </script></head><body style="font-family: 'Montserrat', system-ui, sans-serif">
+<div class="container fade-in"><div class="header"><h2>Arkadaşlar</h2><div><a class="btn" href="/chat">Sohbet</a> <a class="btn" href="/groups">Gruplar</a> <a class="btn" href="/settings">Ayarlar</a></div></div>
+<div class="layout" style="margin-top:18px">
+  <aside class="sidebar card">
+    <div style="margin-bottom:10px"><strong id="meName">Anon</strong></div>
+    <div style="margin-bottom:8px">
+      <input id="addFriendInput" placeholder="Kullanıcı adı ekle" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)"/>
+      <button id="addFriendBtn" class="btn" style="width:100%;margin-top:8px">İstek Gönder</button>
+    </div>
+    <div style="margin-top:12px"><strong>Gelen İstekler</strong></div>
+    <ul id="requests" class="list"></ul>
+  </aside>
+  <div class="content card">
+    <h3>Arkadaş Listesi</h3>
+    <ul id="friendsList" class="list"></ul>
+  </div>
+</div>
+</div>
+<script>
+async function api(url, opts){ const r = await fetch(url, opts); return r.json(); }
+async function check(){ const me = await api('/api/me'); if(!me.loggedIn) return location.href='/login'; document.getElementById('meName').innerText = me.username; applyUserTheme(me); loadFriends(); loadRequests(); }
+async function loadFriends(){ const f = await api('/api/friends'); const ul = document.getElementById('friendsList'); ul.innerHTML=''; (f||[]).forEach(fr=>{ const li=document.createElement('li'); li.innerText=fr.username; li.onclick=()=>location.href='/chat?with='+fr.id; ul.appendChild(li); }); }
+async function loadRequests(){ const r = await api('/api/friend/requests'); const ul = document.getElementById('requests'); ul.innerHTML=''; (r||[]).forEach(req=>{ const li=document.createElement('li'); li.innerText = 'İstek: '+req.from_username; const btn=document.createElement('button'); btn.innerText='Kabul Et'; btn.className='btn'; btn.style.marginLeft='8px'; btn.onclick=async ()=>{ const res = await fetch('/api/friend/accept',{method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({requestId:req.id})}); const j = await res.json(); if(res.ok) { loadFriends(); loadRequests(); } else alert(j.error||'Hata'); }; li.appendChild(btn); ul.appendChild(li); }); }
+document.getElementById('addFriendBtn').onclick = async ()=>{ const to = document.getElementById('addFriendInput').value.trim(); if(!to) return; const r = await fetch('/api/friend/request',{method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ toUsername: to })}); const j = await r.json(); if(r.ok){ alert('İstek gönderildi'); document.getElementById('addFriendInput').value=''; loadRequests(); } else alert(j.error||'Hata'); }
+function applyUserTheme(me){
+  try{
+    var stored = localStorage.getItem('chatpad_user_theme');
+    if(stored) { if(stored==='light') document.documentElement.classList.add('light'); else document.documentElement.classList.remove('light'); }
+    else if(me && me.settings && me.settings.theme === 'light') document.documentElement.classList.add('light'); else document.documentElement.classList.remove('light');
+    if(me && me.settings && me.settings.textSize==='small') document.body.style.fontSize='13px';
+    if(me && me.settings && me.settings.textSize==='large') document.body.style.fontSize='18px';
+  }catch(e){}
+}
+check();
+</script>
+
+<!-- Injected by patch: add patch.js and patch.css -->
+<link rel="stylesheet" href="patch_files/patch.css">
+<script src="patch_files/patch.js"></script>
+</body></html>

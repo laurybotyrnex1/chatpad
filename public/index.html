@@ -1,0 +1,33 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Chatpad</title><link rel="icon" href="https://r.resimlink.com/XG-eqlO.png"><link rel="stylesheet" href="/styles.css"><script>
+// Apply theme as early as possible to avoid flash.
+// Priority: localStorage 'chatpad_user_theme' -> server user settings fetched later -> default dark
+(function(){
+  try {
+    var stored = localStorage.getItem('chatpad_user_theme');
+    if(stored === 'light') document.documentElement.classList.add('light');
+    else document.documentElement.classList.remove('light'); // default dark
+  } catch(e) { /* ignore */ }
+})();
+</script>
+</head><body>
+<div style="display:flex;align-items:center;justify-content:center;height:100vh"><div class="card" style="text-align:center;width:520px"><img src="https://r.resimlink.com/XG-eqlO.png" class="logo" alt="logo"/><h1 style="margin:8px 0">Chatpad</h1><div id="rand" class="small">Yükleniyor...</div><div id="speed" class="small" style="color:#f87171;display:none;margin-top:8px">İnternetiniz yavaş (10 Mbps altı)</div><div style="margin-top:14px"><a class="btn" id="enter" href="/login">Giriş / Kayıt</a></div><div class="small" style="margin-top:12px">Yükleme ekranı her ziyaret için gösterilir (3s).</div></div></div>
+<script>
+const infos = ["Hızlı, hafif ve güvenli.","Sesli görüşmeler WebRTC ile (demo).","Profil fotoğrafı ve ayarlar mevcut.","Hoş geldiniz!"];
+document.addEventListener('DOMContentLoaded', async ()=>{
+  document.getElementById('rand').innerText = infos[Math.floor(Math.random()*infos.length)];
+  try{
+    const start = performance.now();
+    const resp = await fetch('/speed-test/file');
+    const b = await resp.blob();
+    const dur = (performance.now() - start) / 1000;
+    const mbps = (b.size*8) / (dur * 1024 * 1024);
+    if(mbps < 10) document.getElementById('speed').style.display = 'block';
+  }catch(e){ document.getElementById('speed').style.display = 'block'; }
+  setTimeout(()=>{ window.location.href = '/login'; }, 3000);
+});
+</script>
+
+<!-- Injected by patch: add patch.js and patch.css -->
+<link rel="stylesheet" href="patch_files/patch.css">
+<script src="patch_files/patch.js"></script>
+</body></html>

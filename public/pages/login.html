@@ -1,0 +1,49 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Giriş - Chatpad</title><link rel="stylesheet" href="/styles.css"><script>
+// Apply theme as early as possible to avoid flash.
+// Priority: localStorage 'chatpad_user_theme' -> server user settings fetched later -> default dark
+(function(){
+  try {
+    var stored = localStorage.getItem('chatpad_user_theme');
+    if(stored === 'light') document.documentElement.classList.add('light');
+    else document.documentElement.classList.remove('light'); // default dark
+  } catch(e) { /* ignore */ }
+})();
+</script>
+</head><body>
+<div class="container fade-in"><div class="header"><img src="https://r.resimlink.com/XG-eqlO.png" class="logo"/><div><a class="small" href="/">Geri</a></div></div>
+<div style="display:flex;justify-content:center;margin-top:24px"><div style="width:640px"><div class="card" style="text-align:center">
+<h3>Giriş / Kayıt</h3>
+<input id="username" placeholder="Kullanıcı adı" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);margin-top:10px"/>
+<input id="password" type="password" placeholder="Şifre" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);margin-top:10px"/>
+<input id="email" placeholder="E-posta (opsiyonel, kayıt için)" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);margin-top:10px"/>
+<div style="margin-top:12px;display:flex;gap:8px;justify-content:center">
+<button id="registerBtn" class="btn">Kaydol</button>
+<button id="loginBtn" class="btn">Giriş</button>
+</div>
+<p class="small" style="margin-top:12px">Site varsayılan teması koyudur. Ayarlar'dan değiştirebilirsiniz.</p>
+</div></div></div></div>
+<script>
+async function post(url, body){ return fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }); }
+document.getElementById('registerBtn').onclick = async ()=>{
+  const u=document.getElementById('username').value.trim();
+  const p=document.getElementById('password').value.trim();
+  const e=document.getElementById('email').value.trim();
+  if(!u||!p) return alert('Kullanıcı adı ve şifre gerekli');
+  const r = await post('/api/register',{ username:u, password:p, email:e });
+  const j = await r.json();
+  if(r.ok) { localStorage.setItem('chatpad_user_theme','dark'); location.href='/friends'; } else alert(j.error||'Hata');
+};
+document.getElementById('loginBtn').onclick = async ()=>{
+  const u=document.getElementById('username').value.trim();
+  const p=document.getElementById('password').value.trim();
+  if(!u||!p) return alert('Kullanıcı adı ve şifre gerekli');
+  const r = await post('/api/login',{ username:u, password:p });
+  const j = await r.json();
+  if(r.ok) location.href='/friends'; else alert(j.error||'Hata');
+};
+</script>
+
+<!-- Injected by patch: add patch.js and patch.css -->
+<link rel="stylesheet" href="patch_files/patch.css">
+<script src="patch_files/patch.js"></script>
+</body></html>
